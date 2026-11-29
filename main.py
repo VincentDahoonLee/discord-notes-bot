@@ -5,6 +5,9 @@ from discord.ext import commands
 import os
 from dotenv import load_dotenv
 
+import notes
+import reminder
+
 load_dotenv()
 
 TOKEN = os.getenv('BOT_TOKEN')  
@@ -14,11 +17,13 @@ GUILD_ID = int(os.getenv('GUILD_ID'))
 
 intents = discord.Intents.default()
 intents.typing = False
-intents.presences = False
 intents.messages = True
 intents.presences = True
 
-bot = commands.Bot(command_prefix=':3 ', intents=intents)
+bot = commands.Bot(
+    command_prefix=commands.when_mentioned_or(':3 '), 
+    intents=intents
+    )
 
 
 channel = discord.Object(id=CHANNEL_ID)
@@ -47,6 +52,7 @@ async def on_message(message):
     if message.guild == guild:
         print("mrrraow")
         await c.send("mrraow")
+    await bot.process_commands(message)
 
 @bot.tree.command()
 @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
@@ -62,6 +68,12 @@ async def hello(interaction: discord.Interaction):
 async def add(interaction: discord.Interaction, first_value: int, second_value: int):
     """Adds two numbers together."""
     await interaction.response.send_message(f'{first_value} + {second_value} = {first_value + second_value}')
+
+
+@bot.command()
+async def repeat(ctx):
+    message = ctx.message.content
+    await ctx.reply(message)
 
 
 bot.run(TOKEN)
