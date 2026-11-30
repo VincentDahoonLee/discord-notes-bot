@@ -28,9 +28,7 @@ guild = discord.Object(id=GUILD_ID)
 
 async def setup_hook():
     await bot.load_extension("notes")
-    bot.tree.clear_commands(guild=guild)
-    await bot.tree.sync(guild=guild)   # wipes the guild-specific copies
-    await bot.tree.sync()              # global
+    await bot.tree.sync()              
 
 bot.setup_hook = setup_hook
 
