@@ -28,8 +28,9 @@ guild = discord.Object(id=GUILD_ID)
 
 async def setup_hook():
     await bot.load_extension("notes")
-    bot.tree.copy_global_to(guild=guild)
-    await bot.tree.sync(guild=guild)
+    bot.tree.clear_commands(guild=guild)
+    await bot.tree.sync(guild=guild)   # wipes the guild-specific copies
+    await bot.tree.sync()              # global
 
 bot.setup_hook = setup_hook
 
@@ -39,20 +40,18 @@ async def on_ready():
 
 @bot.event
 async def on_message(message):
-    c = bot.get_channel(channel.__getattribute__("id"))
+    c = bot.get_channel(CHANNEL_ID)
     if message.author == bot.user:
         return
     
     if message.guild == None:
-        print("hi")
-        await message.channel.send('Hello!')
-        await c.send("Test")
+        await message.channel.send(':3')
 
-    if message.guild == guild:
-        print("mrrraow")
+    if message.guild == bot.get_guild(GUILD_ID):
         await c.send("mrraow")
-    await bot.process_commands(message)
 
+    await bot.process_commands(message)
+"""
 @bot.tree.command()
 @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
 async def hello(interaction: discord.Interaction):
@@ -65,9 +64,8 @@ async def hello(interaction: discord.Interaction):
     second_value='The value you want to add to the first value',
 )
 async def add(interaction: discord.Interaction, first_value: int, second_value: int):
-    """Adds two numbers together."""
     await interaction.response.send_message(f'{first_value} + {second_value} = {first_value + second_value}')
-
+"""
 
 @bot.command()
 async def repeat(ctx, *, text: str = ":3"):

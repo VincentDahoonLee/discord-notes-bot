@@ -10,6 +10,7 @@ NOTES_DIR = Path(__file__).parent / "notes"
 NOTES_DIR.mkdir(exist_ok=True)
 PAGE_SIZE = 10
 CONTEXTS = app_commands.AppCommandContext(guild=True, dm_channel=True, private_channel=True)
+INSTALLS = app_commands.AppInstallationType(guild=True, user=True)
 
 def clean_name(name: str) -> str:
     # make sure file name only has alphanumeric + "_" and "-"
@@ -90,6 +91,25 @@ class NotesPager(discord.ui.View):
         self.refresh()
         await interaction.response.edit_message(embed=self.make_embed(), view=self)
 
+
+class ConfirmDeleteModal(discord.ui.Modal, title="Confirm delete"):
+    confirm = discord.ui.TextInput(label="Retype the note name to confirm")
+
+    def __init__(self, path: Path):
+        super().__init__()
+        self.path = path
+        self.confirm.placeholder = path.stem  # shows the name as a hint
+
+    async def on_submit(self, interaction: discord.Interaction):
+        if self.confirm.value.strip() != self.path.stem:
+            await interaction.response.send_message(
+                "Name didn't match.", ephemeral=True
+            )
+            return
+
+        self.path.unlink(missing_ok=True)
+        await interaction.response.send_message(f"Deleted `{self.path.stem}`.", ephemeral=True)
+
 class Notes(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
@@ -97,6 +117,7 @@ class Notes(commands.Cog):
             name="Save as Note",
             callback=self.save_note,
             allowed_contexts=CONTEXTS,
+            allowed_installs=INSTALLS,
         )
 
     async def cog_load(self):
@@ -114,6 +135,7 @@ class Notes(commands.Cog):
 
     @app_commands.command(name="notes", description="View all notes")
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.describe(page="Page number")
     async def notes(self, interaction: discord.Interaction, page: int = 1):
         view = NotesPager(page - 1)
@@ -121,6 +143,7 @@ class Notes(commands.Cog):
     
     @app_commands.command(name="note", description="Open a saved note")
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.describe(name="Name of the note")
     async def note(self, interaction: discord.Interaction, name: str):
         path = note_path(name)
@@ -130,7 +153,17 @@ class Notes(commands.Cog):
 
         await interaction.response.send_message(file=discord.File(path), ephemeral=True)
 
+    @app_commands.command(name="delete_note", description="Delete a note")
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.allowed_installs(guilds=True, users=True)
+    @app_commands.describe(name="Name of the note to delete")
+    async def delete_note(self, interaction: discord.Interaction, name: str):
+        path = note_path(name)
+        if path is None or not path.exists():
+            await interaction.response.send_message(f"No note named `{name}`.", ephemeral=True)
+            return
 
+        await interaction.response.send_modal(ConfirmDeleteModal(path))
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Notes(bot))
