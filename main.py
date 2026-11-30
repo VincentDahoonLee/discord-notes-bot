@@ -5,9 +5,6 @@ from discord.ext import commands
 import os
 from dotenv import load_dotenv
 
-import notes
-import reminder
-
 load_dotenv()
 
 TOKEN = os.getenv('BOT_TOKEN')  
@@ -17,7 +14,7 @@ GUILD_ID = int(os.getenv('GUILD_ID'))
 
 intents = discord.Intents.default()
 intents.typing = False
-intents.messages = True
+intents.message_content = True
 intents.presences = True
 
 bot = commands.Bot(
@@ -29,13 +26,15 @@ bot = commands.Bot(
 channel = discord.Object(id=CHANNEL_ID)
 guild = discord.Object(id=GUILD_ID)
 
+async def setup_hook():
+    await bot.load_extension("notes")
+    bot.tree.copy_global_to(guild=guild)
+    await bot.tree.sync(guild=guild)
+
+bot.setup_hook = setup_hook
 
 @bot.event
 async def on_ready():
-
-    bot.tree.copy_global_to(guild=guild)
-
-    await bot.tree.sync(guild=guild)
     print(f'We have logged in as {bot.user}!')
 
 @bot.event
@@ -71,9 +70,8 @@ async def add(interaction: discord.Interaction, first_value: int, second_value: 
 
 
 @bot.command()
-async def repeat(ctx):
-    message = ctx.message.content
-    await ctx.reply(message)
+async def repeat(ctx, *, text: str = ":3"):
+    await ctx.reply(text, allowed_mentions=discord.AllowedMentions.none())
 
 
 bot.run(TOKEN)
