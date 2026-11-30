@@ -9,7 +9,7 @@ from discord.ext import commands
 NOTES_DIR = Path(__file__).parent / "notes"
 NOTES_DIR.mkdir(exist_ok=True)
 PAGE_SIZE = 10
-
+CONTEXTS = app_commands.AppCommandContext(guild=True, dm_channel=True, private_channel=True)
 
 def clean_name(name: str) -> str:
     # make sure file name only has alphanumeric + "_" and "-"
@@ -25,6 +25,34 @@ def note_path(name: str) -> Path | None:
 
 def all_notes() -> list[str]:
     return sorted(p.stem for p in NOTES_DIR.glob("*.md"))
+
+class NameModal(discord.ui.Modal, title="Save as note"):
+    name = discord.ui.TextInput(label="Note name", max_length=50)
+
+    def __init__(self, message: discord.Message):
+        super().__init__()
+        self.message = message
+
+    async def on_submit(self, interaction: discord.Interaction):
+        path = note_path(self.name.value)
+        if path is None:
+            await interaction.response.send_message("That name has no usable characters.", ephemeral=True)
+            return
+        if path.exists():
+            await interaction.response.send_message(f"A note named `{path.stem}` already exists.", ephemeral=True)
+            return
+
+        m = self.message
+        text = m.content
+        if m.attachments:
+            text += "\n\nAttachments:\n" + "\n".join(a.url for a in m.attachments)
+
+        path.write_text(
+            f"# {path.stem}\n`From {m.author} on {m.created_at:%Y-%m-%d %H:%M}`\n\n{text}",
+            encoding="utf-8",
+        )
+        await interaction.response.send_message(f"Saved as `{path.stem}`", ephemeral=True)
+
 
 class NotesPager(discord.ui.View):
     def __init__(self, page: int = 0):
@@ -65,6 +93,24 @@ class NotesPager(discord.ui.View):
 class Notes(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
+        self.save_menu = app_commands.ContextMenu(
+            name="Save as Note",
+            callback=self.save_note,
+            allowed_contexts=CONTEXTS,
+        )
+
+    async def cog_load(self):
+        self.bot.tree.add_command(self.save_menu)
+
+    async def cog_unload(self):
+        self.bot.tree.remove_command(self.save_menu.name, type=self.save_menu.type)
+
+    async def save_note(self, interaction: discord.Interaction, message: discord.Message):
+        if not message.content and not message.attachments:
+            await interaction.response.send_message("That message is empty.", ephemeral=True)
+            return
+        await interaction.response.send_modal(NameModal(message))
+
 
     @app_commands.command(name="notes", description="View all notes")
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)

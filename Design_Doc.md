@@ -70,3 +70,7 @@ For my discord bot, my steps would look something like this:
 ### Section 3.1 - Github setup and README
 
 
+
+##Erratum
+
+MVP is planned to be able to store and access notes. Reminders is too complicated for the MVP.
