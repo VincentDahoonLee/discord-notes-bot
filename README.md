@@ -29,7 +29,7 @@ cd your-project
 python -m pip install -r requirements.txt
 ```
 to set up the directory. 
-Create a discord bot through Discord's website, get its token, and install it to your account.
+Create a discord bot through Discord's website, get its token, and install it to your account. Make sure the application.commands scope is available on download. Please do not leak the token.
 Then, add an .env file to your directory and add to it:
     BOT_TOKEN= #add bot token here
 

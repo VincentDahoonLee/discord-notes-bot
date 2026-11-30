@@ -41,9 +41,6 @@ async def on_message(message):
     c = bot.get_channel(CHANNEL_ID)
     if message.author == bot.user:
         return
-    
-    if message.guild == None:
-        await message.channel.send(':3')
 
     if message.guild == bot.get_guild(GUILD_ID):
         await c.send("mrraow")
