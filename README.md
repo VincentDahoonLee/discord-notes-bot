@@ -21,12 +21,11 @@ Using discord.py and a discord app created through Discord's website, I interact
 Step-by-step: how does someone who just cloned your repo get it
 running?
 
-Make sure to have python installed. Run in your terminal
+Make sure to have python 3.10+ installed. Run in your terminal
 
 ```bash
 git clone https://github.com/you/your-project
 cd your-project
-./install.sh   # or whatever
 python -m pip install -r requirements.txt
 ```
 to set up the directory. 
@@ -34,14 +33,26 @@ Create a discord bot through Discord's website, get its token, and install it to
 Then, add an .env file to your directory and add to it:
     BOT_TOKEN= #add bot token here
 
-## Usage
+Run main.py to get it started.
 
+All commands (note, notes, delete_note) should be accessible from anywhere.
+
+## Usage
+/note -> gives specified note by note name.
+
+/notes -> lists all notes in directory.
+
+/delete_note -> deletes specified note by note name. Needs confirmation!
+
+Right click on any message, hover over apps, hover over `Notes *w*`, and click Save as note. give a name, and it will save to the notes directory in the project directory.
 
 
 ## Roadmap
 
 Plan to make:
-- 
+- a reminders system where i can save remimnders that will ping me at a specified time
+- a better system to sort through all the notes
+- better visuals
 
 ## Author
 
