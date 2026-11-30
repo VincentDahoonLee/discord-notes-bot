@@ -1,3 +1,4 @@
+import math
 import re
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from discord.ext import commands
 
 NOTES_DIR = Path(__file__).parent / "notes"
 NOTES_DIR.mkdir(exist_ok=True)
+PAGE_SIZE = 10
 
 
 def clean_name(name: str) -> str:
@@ -21,11 +23,56 @@ def note_path(name: str) -> Path | None:
     else:
         return None
 
+def all_notes() -> list[str]:
+    return sorted(p.stem for p in NOTES_DIR.glob("*.md"))
+
+class NotesPager(discord.ui.View):
+    def __init__(self, page: int = 0):
+        super().__init__(timeout=120)
+        self.page = page
+        self.refresh()
+
+    def total_pages(self) -> int:
+        return max(1, math.ceil(len(all_notes()) / PAGE_SIZE))
+
+    def refresh(self):
+        # min and max pages, and disable buttons at edges
+        self.page = max(0, min(self.page, self.total_pages() - 1))
+        self.prev.disabled = self.page == 0
+        self.next.disabled = self.page >= self.total_pages() - 1
+
+    def make_embed(self) -> discord.Embed:
+        notes = all_notes()
+        start = self.page * PAGE_SIZE
+        chunk = notes[start:start + PAGE_SIZE]
+        desc = "\n".join(f"{start + i}. {n}" for i, n in enumerate(chunk, 1)) or "No notes yet."
+        embed = discord.Embed(title="Notes", description=desc)
+        embed.set_footer(text=f"Page {self.page + 1}/{self.total_pages()} • {len(notes)} total")
+        return embed
+
+    @discord.ui.button(label="< Prev", style=discord.ButtonStyle.secondary)
+    async def prev(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.page -= 1
+        self.refresh()
+        await interaction.response.edit_message(embed=self.make_embed(), view=self)
+
+    @discord.ui.button(label="Next >", style=discord.ButtonStyle.secondary)
+    async def next(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.page += 1
+        self.refresh()
+        await interaction.response.edit_message(embed=self.make_embed(), view=self)
 
 class Notes(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
+    @app_commands.command(name="notes", description="View all notes")
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.describe(page="Page number")
+    async def notes(self, interaction: discord.Interaction, page: int = 1):
+        view = NotesPager(page - 1)
+        await interaction.response.send_message(embed=view.make_embed(), view=view)
+    
     @app_commands.command(name="note", description="Open a saved note")
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
     @app_commands.describe(name="Name of the note")
