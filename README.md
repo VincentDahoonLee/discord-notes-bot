@@ -46,6 +46,7 @@ All commands (note, notes, delete_note) should be accessible from anywhere.
 
 Right click on any message, hover over apps, hover over `Notes *w*`, and click Save as note. give a name, and it will save to the notes directory in the project directory.
 
+Usage Video linked in [youtube](https://youtu.be/EUWj9JtQ7SI)
 
 ## Roadmap
 
